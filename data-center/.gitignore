@@ -1,0 +1,10 @@
+# Secrets: the controller key lives in .env
+.env
+*.env
+
+# Local run data
+logs/
+reports/
+run-*/
+*.zip
+__pycache__/
