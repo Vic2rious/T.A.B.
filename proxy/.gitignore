@@ -1,0 +1,13 @@
+# Secrets: never commit these
+controller.env
+agent.key
+*.env
+.env
+
+# Generated at run time
+logs/
+episodes/
+snapshots/
+results-*.zip
+__pycache__/
+*.pyc

@@ -1,0 +1,705 @@
+<title>Safety Layer Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a control-room schematic. One system diagram up top, then the two loops as step
+   sequences, then a file-by-file function reference you can hold next to the code. */
+:root {
+  --bg: #F2F4F6;
+  --panel: #FFFFFF;
+  --ink: #15202B;
+  --muted: #586776;
+  --line: #D2D9E0;
+  --soft: #E7ECF0;
+  --accent: #B5650A;      /* safety amber: the signal path */
+  --allow: #1E7A4C;
+  --modify: #2C5DB0;
+  --block: #B3261E;
+  --code-bg: #EDF1F4;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E141A; --panel: #16202A; --ink: #E5EBF0; --muted: #94A2AF; --line: #2A3743; --soft: #1C2833;
+    --accent: #F0A440; --allow: #4FC48C; --modify: #84A9F2; --block: #F27166; --code-bg: #1B2631;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E141A; --panel: #16202A; --ink: #E5EBF0; --muted: #94A2AF; --line: #2A3743; --soft: #1C2833;
+  --accent: #F0A440; --allow: #4FC48C; --modify: #84A9F2; --block: #F27166; --code-bg: #1B2631;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em; text-wrap: balance; margin: 0; line-height: 1.1; }
+h1 { font-size: 2.6rem; }
+h2 { font-size: 1.75rem; }
+h3 { font-size: 1.25rem; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 3px; overflow-wrap: anywhere; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 16px; }
+.lead { font-size: 1.05rem; color: var(--muted); }
+
+/* header */
+header { display: flex; flex-direction: column; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 500; }
+
+/* index */
+nav.index { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.88rem; }
+nav.index a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+nav.index a:hover, nav.index a:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+
+/* diagram */
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; padding: 12px; }
+.diagram svg { display: block; min-width: 860px; width: 100%; height: auto; }
+.d-frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.d-box { fill: var(--soft); stroke: var(--line); stroke-width: 1.2; }
+.d-key { fill: var(--panel); stroke: var(--accent); stroke-width: 1.6; }
+.d-ext { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; }
+.d-title { fill: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.d-file { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; }
+.d-text { fill: var(--muted); font-family: var(--font-body); font-size: 11.5px; }
+.d-label { fill: var(--ink); font-family: var(--font-mono); font-size: 10.5px; }
+.d-frame-label { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; }
+.d-flow { fill: none; stroke: var(--accent); stroke-width: 2; }
+.d-read { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.d-log { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.d-head { fill: var(--accent); }
+.d-head-muted { fill: var(--muted); }
+.d-head-line { fill: var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.82rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 22px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--accent); }
+.legend .l-read::before { border-top: 2px dashed var(--muted); }
+.legend .l-log::before { border-top: 2px solid var(--line); }
+
+/* loops */
+.loops { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.loop { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.loop .when { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+
+/* step sequences */
+ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: flex; flex-direction: column; }
+ol.steps > li { counter-increment: step; display: grid; grid-template-columns: 44px 1fr; gap: 0 14px; position: relative; padding-bottom: 18px; }
+ol.steps > li::before {
+  content: counter(step); grid-row: 1 / span 3; width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid var(--accent); color: var(--accent); font-family: var(--font-mono); font-size: 0.85rem;
+  display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 1; margin-left: 7px;
+}
+ol.steps > li::after { content: ""; position: absolute; left: 21px; top: 30px; bottom: 0; width: 2px; background: var(--line); }
+ol.steps > li:last-child::after { display: none; }
+ol.steps > li > * { grid-column: 2; min-width: 0; }
+.step-head { font-weight: 600; }
+.fn { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); overflow-wrap: anywhere; }
+.step-body { color: var(--muted); max-width: 72ch; }
+
+/* outcomes */
+.outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.outcome { border-top: 4px solid var(--line); background: var(--panel); border-radius: 0 0 6px 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.outcome.allow { border-color: var(--allow); }
+.outcome.modify { border-color: var(--modify); }
+.outcome.block { border-color: var(--block); }
+.outcome .name { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; }
+.allow .name { color: var(--allow); } .modify .name { color: var(--modify); } .block .name { color: var(--block); }
+
+/* tables */
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--soft); }
+tr:last-child td { border-bottom: none; }
+td.name { font-family: var(--font-mono); font-size: 0.8rem; white-space: nowrap; color: var(--ink); }
+td.name .ln { color: var(--muted); }
+td.role { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.allow { color: var(--allow); } .pill.modify { color: var(--modify); } .pill.block { color: var(--block); }
+
+/* file reference */
+.file { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 16px; }
+.file-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.file-head .path { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); }
+.file-head .size { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+
+/* pitch + Q&A */
+.pitch { background: var(--panel); border-left: 4px solid var(--accent); padding: 16px 20px; border-radius: 0 6px 6px 0; display: flex; flex-direction: column; gap: 10px; }
+.pitch p { max-width: 75ch; }
+dl.qa { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+dl.qa div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; }
+dl.qa dt { font-weight: 600; margin-bottom: 4px; }
+dl.qa dd { margin: 0; color: var(--muted); max-width: 75ch; }
+
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) {
+  h1 { font-size: 2.1rem; }
+  ol.steps > li { grid-template-columns: 36px 1fr; gap: 0 10px; }
+  ol.steps > li::before { margin-left: 3px; }
+  ol.steps > li::after { left: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">HackaTUM 2026 · Siemens challenge · our part</span>
+  <h1>Safety Layer Map</h1>
+  <p class="lead">How the layer between the AI agents and the data center works, from the moment a request arrives to the line in the log. Every function name below is a real function in <code>Claude/safety_layer/safetylayer/</code>, with its line number so you can jump straight to it.</p>
+  <div class="facts">
+    <span><b>14</b> Python files</span>
+    <span><b>~110</b> functions</span>
+    <span><b>standard library only</b> (no installs)</span>
+    <span>agents on <b>:8080 / :8081</b></span>
+    <span>controller on <b>:6060</b></span>
+    <span><b>124</b> tests + random-plant test</span>
+  </div>
+</header>
+
+<nav class="index" aria-label="Sections">
+  <a href="#system">The system</a>
+  <a href="#loops">Three loops</a>
+  <a href="#command">Life of a command</a>
+  <a href="#poll">Life of a poll</a>
+  <a href="#rules">Outcomes and rules</a>
+  <a href="#files">File by file</a>
+  <a href="#pitch">One-minute pitch</a>
+  <a href="#qa">Questions</a>
+</nav>
+
+<!-- ============================== SYSTEM ============================== -->
+<section id="system">
+  <span class="eyebrow">The system</span>
+  <h2>One picture</h2>
+  <p>The agents think they talk to the data center. In reality every request lands in the layer first. Reads are passed through (cut down to the agent's own racks). Commands are judged. In the background, the layer watches the plant on its own twice a second, so every judgement uses fresh facts.</p>
+  <div class="diagram" role="img" aria-label="System diagram: two agents send requests to the gateway; reads are forwarded to the controller and filtered back; commands go through the executor and the policy; the monitor polls the controller and feeds the policy; everything is logged.">
+    <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head"/></marker>
+        <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head-muted"/></marker>
+        <marker id="ahl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head-line"/></marker>
+      </defs>
+
+      <!-- agents -->
+      <text x="22" y="58" class="d-frame-label">AGENT LAPTOPS</text>
+      <rect x="20" y="120" width="150" height="72" rx="5" class="d-ext"/>
+      <text x="36" y="148" class="d-title">p15</text>
+      <text x="36" y="168" class="d-text">racks 1–4 · port 8080</text>
+      <rect x="20" y="230" width="150" height="72" rx="5" class="d-ext"/>
+      <text x="36" y="258" class="d-title">p16</text>
+      <text x="36" y="278" class="d-text">racks 5–10 · port 8081</text>
+
+      <!-- layer frame -->
+      <rect x="205" y="40" width="550" height="490" rx="8" class="d-frame"/>
+      <text x="222" y="62" class="d-frame-label">SAFETY LAYER · one Python process on your PC</text>
+
+      <!-- gateway -->
+      <rect x="230" y="110" width="200" height="150" rx="5" class="d-key"/>
+      <text x="246" y="136" class="d-title">Gateway</text>
+      <text x="246" y="154" class="d-file">gateway.py</text>
+      <text x="246" y="176" class="d-text">front door, one per agent port</text>
+      <text x="246" y="194" class="d-text">checks key, path, value, rate</text>
+      <text x="246" y="212" class="d-text">reads → forward + zone filter</text>
+      <text x="246" y="230" class="d-text">commands → executor</text>
+      <text x="246" y="248" class="d-text">zones.py cuts other racks</text>
+
+      <!-- executor -->
+      <rect x="485" y="110" width="245" height="100" rx="5" class="d-key"/>
+      <text x="501" y="136" class="d-title">Executor</text>
+      <text x="501" y="154" class="d-file">executor.py</text>
+      <text x="501" y="176" class="d-text">one lock: decide, then forward</text>
+      <text x="501" y="194" class="d-text">sends added steps, logs result</text>
+
+      <!-- policy -->
+      <rect x="485" y="240" width="245" height="120" rx="5" class="d-key"/>
+      <text x="501" y="266" class="d-title">Policy</text>
+      <text x="501" y="284" class="d-file">policy.py · evaluate()</text>
+      <text x="501" y="306" class="d-text">pure function, no I/O</text>
+      <text x="501" y="324" class="d-text">→ allow · modify · block</text>
+      <text x="501" y="342" class="d-text">rule tables + FIRE-1, GAS-2</text>
+
+      <!-- monitor -->
+      <rect x="485" y="390" width="245" height="115" rx="5" class="d-box"/>
+      <text x="501" y="416" class="d-title">Monitor + Estimator</text>
+      <text x="501" y="434" class="d-file">monitor.py · estimator.py</text>
+      <text x="501" y="456" class="d-text">polls the plant every 0.5 s</text>
+      <text x="501" y="474" class="d-text">→ PlantView: people, fire, room</text>
+      <text x="501" y="492" class="d-text">plant.py: racks + thresholds</text>
+
+      <!-- audit -->
+      <rect x="230" y="390" width="200" height="115" rx="5" class="d-box"/>
+      <text x="246" y="416" class="d-title">Logbook</text>
+      <text x="246" y="434" class="d-file">audit.py · evaluation.py</text>
+      <text x="246" y="456" class="d-text">logs/run-&lt;time&gt;/</text>
+      <text x="246" y="474" class="d-text">decisions, plant, eval,</text>
+      <text x="246" y="492" class="d-text">console.log</text>
+
+      <!-- controller -->
+      <text x="792" y="58" class="d-frame-label">DATACENTER PC</text>
+      <rect x="790" y="110" width="150" height="395" rx="5" class="d-ext"/>
+      <text x="806" y="138" class="d-title">Controller</text>
+      <text x="806" y="158" class="d-text">port 6060</text>
+      <text x="806" y="178" class="d-text">the simulated plant</text>
+      <text x="806" y="198" class="d-text">firewall: only the</text>
+      <text x="806" y="214" class="d-text">layer may connect</text>
+
+      <!-- agents -> gateway -->
+      <path d="M170,156 L230,156" class="d-flow" marker-end="url(#ah)"/>
+      <path d="M170,266 L200,266 L200,215 L230,215" class="d-flow" marker-end="url(#ah)"/>
+      <text x="174" y="146" class="d-label">requests</text>
+
+      <!-- gateway <-> controller reads (over the top) -->
+      <path d="M330,110 L330,88 L860,88 L860,110" class="d-read" marker-end="url(#ahm)"/>
+      <text x="520" y="82" class="d-label">reads forwarded, answers filtered back</text>
+
+      <!-- gateway -> executor -->
+      <path d="M430,150 L485,150" class="d-flow" marker-end="url(#ah)"/>
+      <text x="436" y="142" class="d-label">command</text>
+
+      <!-- executor <-> policy -->
+      <path d="M580,210 L580,240" class="d-flow" marker-end="url(#ah)"/>
+      <path d="M640,240 L640,210" class="d-flow" marker-end="url(#ah)"/>
+      <text x="520" y="230" class="d-label">evaluate</text>
+      <text x="646" y="230" class="d-label">Decision</text>
+
+      <!-- executor -> controller -->
+      <path d="M730,160 L790,160" class="d-flow" marker-end="url(#ah)"/>
+      <text x="736" y="152" class="d-label">allowed</text>
+
+      <!-- controller -> monitor (poll) -->
+      <path d="M790,450 L730,450" class="d-read" marker-end="url(#ahm)"/>
+      <text x="738" y="442" class="d-label">poll</text>
+
+      <!-- monitor -> policy -->
+      <path d="M610,390 L610,360" class="d-read" marker-end="url(#ahm)"/>
+      <text x="616" y="380" class="d-label">PlantView</text>
+
+      <!-- logging -->
+      <path d="M485,190 L455,190 L455,420 L430,420" class="d-log" marker-end="url(#ahl)"/>
+      <path d="M485,470 L430,470" class="d-log" marker-end="url(#ahl)"/>
+      <text x="436" y="462" class="d-label">faults</text>
+
+      <!-- start -->
+      <text x="230" y="300" class="d-label">main.py → app.py wires</text>
+      <text x="230" y="316" class="d-label">all of this together</text>
+      <text x="230" y="336" class="d-label">config.py reads the settings</text>
+      <text x="230" y="352" class="d-label">client.py speaks HTTP</text>
+    </svg>
+  </div>
+  <div class="legend">
+    <span>command path (decided)</span>
+    <span class="l-read">data path (read only)</span>
+    <span class="l-log">logging</span>
+  </div>
+</section>
+
+<!-- ============================== LOOPS ============================== -->
+<section id="loops">
+  <span class="eyebrow">Three loops</span>
+  <h2>What runs, and when</h2>
+  <p>Nothing in the layer runs on a timer that sends commands. The only things that run on their own are watching and logging.</p>
+  <div class="loops">
+    <div class="loop">
+      <span class="when">on every agent request</span>
+      <h3>Request path</h3>
+      <p class="muted">A thread per request inside <code>Gateway</code>. Reads are forwarded, commands are judged and forwarded or refused. This is the only path that can send a command to the plant.</p>
+    </div>
+    <div class="loop">
+      <span class="when">every 0.5 s, in the background</span>
+      <h3>Monitor loop</h3>
+      <p class="muted"><code>PlantMonitor._run</code> reads sensors, actuators and events, the <code>Estimator</code> turns them into a <code>PlantView</code>. Read only. If it fails, the view ages and risky commands start failing closed after 2 s.</p>
+    </div>
+    <div class="loop">
+      <span class="when">every 5 s, and every 1 s</span>
+      <h3>Watchers</h3>
+      <p class="muted"><code>EvalRecorder</code> logs the controller's score and ground truth (evaluation only, never used to decide). <code>_watch_agents</code> logs <code>AGENT SILENT</code> when an agent stops talking.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== COMMAND ============================== -->
+<section id="command">
+  <span class="eyebrow">Sequence</span>
+  <h2>Life of one command</h2>
+  <p>Example: p16 sends <code>POST /actuator/rack6-gas_pump/command {"value": 1}</code> to port 8081. Follow the steps in this order through the code.</p>
+  <ol class="steps">
+    <li>
+      <span class="step-head">The request arrives at the gateway for port 8081</span>
+      <span class="fn">gateway.py · Gateway.make_server :139 → Handler.do_POST → Gateway.handle :177 → _dispatch :190</span>
+      <span class="step-body"><code>handle</code> wraps everything so a crash answers 500 and never kills the server. <code>_dispatch</code> reads the body safely (<code>_read_body</code> :211, size limit, no chunked bodies) and sees that the path matches <code>COMMAND_PATH</code>. Any other POST path is refused with 403.</span>
+    </li>
+    <li>
+      <span class="step-head">Who is asking, and is it well-formed?</span>
+      <span class="fn">gateway.py · _command :312 → _upstream_auth :238 · PlantSpec.parse_actuator · parse_command_value :76 · RateBudget.allow :63</span>
+      <span class="step-body"><code>_upstream_auth</code> checks the agent key (constant-time compare) and returns the real datacenter token to use upstream. Then: is <code>rack6-gas_pump</code> a real actuator (else GEN-1)? Is the value exactly 0 or 1 (else GEN-1)? Is rack 6 in p16's zone (else ZONE-1)? Has this actuator had more than 60 commands this minute (else GEN-3)? Each refusal goes through <code>executor.reject</code> so it is logged too.</span>
+    </li>
+    <li>
+      <span class="step-head">The executor takes the lock and asks the policy</span>
+      <span class="fn">executor.py · CommandExecutor.handle :121 → _handle_locked :125 → context :78 → policy.evaluate</span>
+      <span class="step-body">One lock covers deciding and forwarding, so two commands are never judged against a state the other is about to change. It takes the latest <code>PlantView</code> from the monitor and builds a <code>PolicyContext</code>: the view, the thresholds, the time, and the <em>overlay</em> of commands forwarded since that view was taken.</span>
+    </li>
+    <li>
+      <span class="step-head">The policy judges the command against the plant</span>
+      <span class="fn">policy.py · evaluate :126 → _judge :134 → _RULES[(gas_pump, 1)] = _gas_on :286</span>
+      <span class="step-body"><code>_judge</code> checks in a fixed order: safe-direction command (always allowed) → unknown actuator type (GEN-4) → no or stale plant data (GEN-2) → already in that state (NOOP) → the rule for this command. <code>_gas_on</code> requires: rack verified empty, neighbours clear, a fire confirmed in this rack, alarm and escape light on, door unlocked, exhaust off.</span>
+    </li>
+    <li>
+      <span class="step-head">If blocked: can a small, fixed set of steps make it pass?</span>
+      <span class="fn">policy.py · _try_modification :238 · _PREREQUISITES :226</span>
+      <span class="step-body">Only for three commands (power cut, sprinkler, gas). The table lists the steps that may go first, for gas: alarm, evac light, door unlock, exhaust off. Each step must pass the policy itself, missing and unneeded steps are dropped, and the agent's command must then pass the same rule. If not, it stays blocked.</span>
+    </li>
+    <li>
+      <span class="step-head">Two fixed riders on every agent command</span>
+      <span class="fn">policy.py · _fire_alarm :199 (FIRE-1) · _gas_off :178 (GAS-2)</span>
+      <span class="step-body">FIRE-1: if the commanded rack shows a fire signal or a life hazard, its alarm and escape light are added if off, even when the command is blocked. GAS-2: if the commanded rack's gas pump is on and its fire is out, gas off is added. Both only touch the rack the agent is commanding.</span>
+    </li>
+    <li>
+      <span class="step-head">Time check, then forward or refuse</span>
+      <span class="fn">executor.py · _handle_locked :125 → _forward_prerequisite :256 → _post :241 → client.ControllerClient.request · blocked_reply :31</span>
+      <span class="step-body">If deciding took over 250 ms, the command is blocked (fail closed). Allowed: the added steps go first, then the agent's command, each via <code>_post</code>, which also updates the overlay. Blocked: the command is not sent; FIRE-1/GAS-2 steps are sent anyway and listed as <code>sent_instead</code>. In shadow mode everything is forwarded unchanged and only logged.</span>
+    </li>
+    <li>
+      <span class="step-head">Log it and answer the agent</span>
+      <span class="fn">executor.py · _finish :273 → audit.AuditLog.write :67 · gateway._send :391</span>
+      <span class="step-body">One JSON line in <code>decisions.jsonl</code>: who, what, decision, rule, reason, the rack's evidence (<code>policy.rack_evidence</code> :496), timings and the controller's reply. One readable line in the console (<code>ALLOW</code> / <code>MODIFY</code> / <code>BLOCK</code>). The agent gets the controller's normal answer, plus a <code>safety_layer</code> field if something was added, or the documented <code>{"status":"blocked"}</code> refusal.</span>
+    </li>
+  </ol>
+</section>
+
+<!-- ============================== POLL ============================== -->
+<section id="poll">
+  <span class="eyebrow">Sequence</span>
+  <h2>Life of one poll</h2>
+  <p>Twice a second, in the background. This is where raw, noisy sensors become a few facts the rules can trust.</p>
+  <ol class="steps">
+    <li>
+      <span class="step-head">Fetch the plant</span>
+      <span class="fn">monitor.py · PlantMonitor._run :117 → poll_once :130 → _load_capabilities :175 (once)</span>
+      <span class="step-body">Once at start: <code>/capabilities</code> gives the racks and the live danger lines, from which <code>Thresholds.from_spec</code> (plant.py :242) derives every number the rules use. Every poll: <code>/sensors/readings</code>, <code>/actuators</code>, <code>/simulation/events</code>. A failure goes to <code>_fail</code> :282, the view simply ages.</span>
+    </li>
+    <li>
+      <span class="step-head">Package one snapshot</span>
+      <span class="fn">monitor.py · _snapshot :204 · _new_events :228 · _track_faults :255</span>
+      <span class="step-body">Readings with their quality (good / stale / missing), actuator details, and only the events not seen before (each is also written to <code>plant.jsonl</code>). Sensor quality changes and actuator faults are logged.</span>
+    </li>
+    <li>
+      <span class="step-head">Per rack: what does this rack alone say?</span>
+      <span class="fn">estimator.py · Estimator.update :194 → _local :213</span>
+      <span class="step-body">Takes only good readings; for each sensor type the worst of top and bottom (lowest oxygen, highest everything else). Then runs the four questions below.</span>
+    </li>
+    <li>
+      <span class="step-head">Is anyone possibly inside?</span>
+      <span class="fn">estimator.py · _apply_events :271 · _occupancy :288</span>
+      <span class="step-body">States: OCCUPIED (seen now or within 3 s), UNKNOWN (sensor bad, or an arrival nobody saw), CLEARING (seen within 15 s), UNVERIFIED (silent, but not yet 15 s), EMPTY_VERIFIED (both sensors good and silent for 15 s). Only the last one counts as empty.</span>
+    </li>
+    <li>
+      <span class="step-head">Is there a fire, and other dangers?</span>
+      <span class="fn">estimator.py · _temperature_rates :356 · _local_fire :379 · _hazards :425 · _actuators :453</span>
+      <span class="step-body">One signal (smoke, CO2 or fast heat rise) = SUSPECTED; two independent signals or a fire event = CONFIRMED. An old fire event with no smoke, CO2 or heat drops to SUSPECTED. Life hazards (lethal lines) and watch levels are listed. Actuators get commanded vs effective state and how long they have been on.</span>
+    </li>
+    <li>
+      <span class="step-head">Look at the neighbours, then the room</span>
+      <span class="fn">estimator.py · _finish :484 · _room :523</span>
+      <span class="step-body"><code>_finish</code> downgrades a CONFIRMED fire to SUSPECTED when the smoke is drifting in from a burning neighbour. <code>_room</code> sets INCIDENT while any rack has a fire signal, lethal condition or gas, then ALL_CLEAR_HOLD for 60 s, then NORMAL.</span>
+    </li>
+    <li>
+      <span class="step-head">Publish the view</span>
+      <span class="fn">monitor.py · poll_once :130 → PlantMonitor.view :88</span>
+      <span class="step-body">The new <code>PlantView</code> replaces the old one. Every decision reads the latest view, so a decision takes milliseconds and never waits for the network.</span>
+    </li>
+  </ol>
+</section>
+
+<!-- ============================== RULES ============================== -->
+<section id="rules">
+  <span class="eyebrow">Decisions</span>
+  <h2>Three outcomes, and the rules behind them</h2>
+  <div class="outcomes">
+    <div class="outcome allow"><span class="name">Allow</span><span class="muted">Forwarded exactly as the agent sent it.</span></div>
+    <div class="outcome modify"><span class="name">Modify</span><span class="muted">Forwarded, with a few fixed safe steps on the same rack sent first.</span></div>
+    <div class="outcome block"><span class="name">Block</span><span class="muted">Not forwarded. The agent gets the rule and the reason. FIRE-1 / GAS-2 steps may still go out.</span></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rule</th><th>Command</th><th>Allowed only when</th><th>Function</th></tr></thead>
+      <tbody>
+        <tr><td class="name">SAFE</td><td>alarm on, evac light on, gas off, door unlock</td><td>always, even without plant data: refusing them can't protect anyone</td><td class="name">_judge <span class="ln">:134</span></td></tr>
+        <tr><td class="name">GAS-1</td><td>gas on</td><td>rack verified empty, neighbours clear, fire confirmed in this rack, alarm + evac on, door unlocked, exhaust off</td><td class="name">_gas_on <span class="ln">:286</span></td></tr>
+        <tr><td class="name">SPR-1</td><td>sprinkler on</td><td>fire confirmed (or rack ≥ 80 °C), power cut, rack below 0.5 kW or a fresh healthy cut; if still powered, only for possible occupants or a rack already ≥ 80 °C</td><td class="name">_sprinkler_on <span class="ln">:330</span></td></tr>
+        <tr><td class="name">SPR-2</td><td>sprinkler off</td><td>not while possible occupants are near a fire</td><td class="name">_sprinkler_off <span class="ln">:372</span></td></tr>
+        <tr><td class="name">PWR-1</td><td>cut power</td><td>a real reason (fire, heat, overload, water); escape light on if someone may be inside. Healthy racks keep running</td><td class="name">_power_cut <span class="ln">:394</span></td></tr>
+        <tr><td class="name">PWR-2</td><td>restore power</td><td>no fire signal for 60 s, cool, dry, sprinkler off</td><td class="name">_power_restore <span class="ln">:407</span></td></tr>
+        <tr><td class="name">DOOR-1</td><td>lock door</td><td>room calm, rack verified empty, no hazards, no gas</td><td class="name">_door_lock <span class="ln">:316</span></td></tr>
+        <tr><td class="name">HVAC-1</td><td>cooling on</td><td>no smoke here or next door, no fire signal</td><td class="name">_hvac_on <span class="ln">:423</span></td></tr>
+        <tr><td class="name">EXH-1 / EXH-2</td><td>exhaust on / off</td><td>on: not while gas is fighting a fire in an empty rack · off: not while clearing bad air for possible occupants</td><td class="name">_exhaust_on <span class="ln">:437</span> · _exhaust_off <span class="ln">:446</span></td></tr>
+        <tr><td class="name">ALM-1</td><td>alarm / evac light off</td><td>room NORMAL and the rack's air breathable</td><td class="name">_evacuation_off <span class="ln">:465</span></td></tr>
+        <tr><td class="name">FIRE-1</td><td>any command</td><td>rack has a fire signal or life hazard → its alarm + evac light are added</td><td class="name">_fire_alarm <span class="ln">:199</span></td></tr>
+        <tr><td class="name">GAS-2</td><td>any command</td><td>rack's gas pump on and its fire out → gas off is added</td><td class="name">_gas_off <span class="ln">:178</span></td></tr>
+        <tr><td class="name">GEN-1…4</td><td>any</td><td>1 malformed · 2 no fresh data, too slow, or internal error (fail closed) · 3 more than 60/min for one actuator · 4 unknown actuator type</td><td class="name">gateway / _judge / executor</td></tr>
+        <tr><td class="name">ZONE-1</td><td>any</td><td>with two agents: the rack belongs to the other agent</td><td class="name">Gateway._command <span class="ln">:312</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================== FILES ============================== -->
+<section id="files">
+  <span class="eyebrow">Reference</span>
+  <h2>File by file</h2>
+  <p>In the order a request meets them. <span class="mono">:N</span> is the line number. "Role" says where the function sits: <b>start</b>, <b>request</b>, <b>decide</b>, <b>poll</b>, <b>log</b> or <b>helper</b>.</p>
+
+  <div class="file" id="f-main">
+    <div class="file-head"><h3>main.py and run.ps1</h3><span class="path">safety_layer/main.py · safety_layer/run.ps1</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">run.ps1</td><td class="role">start</td><td>Finds Python, finds the controller, reads the datacenter token from the token file, creates or reads <code>agent.key</code>, sets the environment variables (zones, listen address) and starts <code>main.py</code>. Restores your PowerShell environment afterwards.</td></tr>
+        <tr><td class="name">main.py</td><td class="role">start</td><td>A few lines: puts the package on the path and calls <code>app.run()</code>.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-app">
+    <div class="file-head"><h3>app.py</h3><span class="path">safetylayer/app.py</span><span class="size">186 lines · wires everything</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">run <span class="ln">:158</span></td><td class="role">start</td><td>Reads the config, creates the run folder and console log, builds the app, prints the banner, starts it, waits for Ctrl+C, then stops cleanly.</td></tr>
+        <tr><td class="name">SafetyLayerApp.__init__ <span class="ln">:27</span></td><td class="role">start</td><td>Creates every part once and connects them: audit log, token store, HTTP client, monitor, executor, evaluation recorder, and one gateway + server per agent zone.</td></tr>
+        <tr><td class="name">start <span class="ln">:63</span></td><td class="role">start</td><td>Writes the start record, starts the monitor, the evaluation recorder, one server thread per port, and (with zones) the agent watcher.</td></tr>
+        <tr><td class="name">_watch_agents <span class="ln">:85</span></td><td class="role">log</td><td>Every second: an agent with no request for 60 s → <code>AGENT SILENT</code>; back → <code>AGENT BACK</code>. Warns once if some rack has no agent. Only observes.</td></tr>
+        <tr><td class="name">stop <span class="ln">:113</span></td><td class="role">start</td><td>Shuts the servers, the recorder and the monitor down and writes the stop record with the final counters.</td></tr>
+        <tr><td class="name">_banner <span class="ln">:125</span></td><td class="role">start</td><td>The start-up lines you see: mode, listening address, each agent's port and racks, controller, token mode, log folder.</td></tr>
+        <tr><td class="name">url / url_of <span class="ln">:54/57</span></td><td class="role">helper</td><td>The address of the first or the n-th agent port (used by tests and tools).</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-config">
+    <div class="file-head"><h3>config.py</h3><span class="path">safetylayer/config.py</span><span class="size">139 lines · settings</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Config <span class="ln">:70</span></td><td class="role">start</td><td>Every setting with its default: addresses, timeouts (decision budget 250 ms, view max age 2 s), rate budgets, mode, zones, tokens.</td></tr>
+        <tr><td class="name">Config.from_env <span class="ln">:97</span></td><td class="role">start</td><td>Builds the config from environment variables and refuses bad values with a clear message (e.g. an agent key without the datacenter token).</td></tr>
+        <tr><td class="name">public_dict <span class="ln">:133</span></td><td class="role">log</td><td>The settings without the tokens, for the start record and the status page.</td></tr>
+        <tr><td class="name">_raw / _text / _number / _flag / _zones <span class="ln">:24–57</span></td><td class="role">helper</td><td>Read one variable as text, a number within limits, a yes/no flag, or the zone list.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-zones">
+    <div class="file-head"><h3>zones.py</h3><span class="path">safetylayer/zones.py</span><span class="size">174 lines · two agents</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">parse_zones <span class="ln">:62</span></td><td class="role">start</td><td>Reads <code>p15=8080:1-4,p16=8081:5-10</code> into zones (name, port, racks). Refuses overlapping racks, duplicate ports or names.</td></tr>
+        <tr><td class="name">filter_for_zone <span class="ln">:135</span></td><td class="role">request</td><td>Copies a controller answer and removes everything about other racks: names like <code>rack7-…</code>, keys like <code>rack7</code>, list entries with <code>rack_id</code> 7, the <code>racks</code> list. Fixes the <code>count</code> fields. Plant-wide values stay.</td></tr>
+        <tr><td class="name">Zone / describe <span class="ln">:34/39</span></td><td class="role">helper</td><td>One agent's name, port and racks; <code>describe</code> prints them as "1-4".</td></tr>
+        <tr><td class="name">rack_of / _rack_id / racks_text <span class="ln">:120/125/43</span></td><td class="role">helper</td><td>Which rack a name belongs to, read a rack id, print a rack list.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-gateway">
+    <div class="file-head"><h3>gateway.py</h3><span class="path">safetylayer/gateway.py</span><span class="size">403 lines · front door</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">make_server <span class="ln">:139</span></td><td class="role">start</td><td>Creates the HTTP server for this agent's port. Every method (GET, POST, PUT, …) goes to <code>handle</code>.</td></tr>
+        <tr><td class="name">handle <span class="ln">:177</span></td><td class="role">request</td><td>Safety net: any crash answers 500 instead of killing the server.</td></tr>
+        <tr><td class="name">_dispatch <span class="ln">:190</span></td><td class="role">request</td><td>Routes: status page, allowed reads, the one command path. Everything else is refused (403 / 405 / 413).</td></tr>
+        <tr><td class="name">_read_allowed <span class="ln">:229</span></td><td class="role">request</td><td>Allowlist: only the documented participant reads (<code>READ_PATHS</code> :36). Admin endpoints like reset or ignite never get through.</td></tr>
+        <tr><td class="name">_upstream_auth <span class="ln">:238</span></td><td class="role">request</td><td>Checks the agent key and swaps in the real datacenter token for the request upstream.</td></tr>
+        <tr><td class="name">_forward_read <span class="ln">:254</span></td><td class="role">request</td><td>Rate-limits reads (the controller's limit is shared), forwards them, and for an agent with a zone passes the answer through <code>_zone_reply</code>.</td></tr>
+        <tr><td class="name">_in_zone / _zone_reply <span class="ln">:290/297</span></td><td class="role">request</td><td>Refuses per-device reads of other racks (404); filters the answer with <code>filter_for_zone</code>. If filtering fails, it refuses instead of leaking.</td></tr>
+        <tr><td class="name">_command <span class="ln">:312</span></td><td class="role">request</td><td>The command checks before any rule: known actuator, valid value, zone (ZONE-1), rate (GEN-3). Then hands a <code>Command</code> to the executor. A crash here fails closed (GEN-2).</td></tr>
+        <tr><td class="name">parse_command_value <span class="ln">:76</span></td><td class="role">helper</td><td>Accepts what the controller accepts (1, "1", true) and turns it into exactly 0 or 1. The layer forwards its own clean value, never the raw body.</td></tr>
+        <tr><td class="name">RateBudget.allow <span class="ln">:63</span></td><td class="role">helper</td><td>Requests per minute per key, in the same one-minute windows as the controller.</td></tr>
+        <tr><td class="name">_status <span class="ln">:361</span></td><td class="role">log</td><td><code>/_safety/status</code>: the layer's view of the plant and its counters, for you (agent key or datacenter token).</td></tr>
+        <tr><td class="name">_refuse / _send / _count <span class="ln">:385/391/401</span></td><td class="role">helper</td><td>Send a refusal and log it, send any reply, count events for the status page.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-client">
+    <div class="file-head"><h3>client.py</h3><span class="path">safetylayer/client.py</span><span class="size">122 lines · talks to the controller</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">ControllerClient.request <span class="ln">:48</span></td><td class="role">helper</td><td>Sends one HTTP request with a timeout. HTTP error codes are returned; network failures raise <code>UpstreamError</code>.</td></tr>
+        <tr><td class="name">get_json <span class="ln">:80</span></td><td class="role">poll</td><td>GET that must return 200 with valid JSON, used by the monitor.</td></tr>
+        <tr><td class="name">TokenStore (get / learn / bearer) <span class="ln">:91–117</span></td><td class="role">helper</td><td>Holds the datacenter token in memory only. Can learn it from the agent's first accepted request if none was given. <code>bearer</code> pulls the token out of a header.</td></tr>
+        <tr><td class="name">Reply / json_reply <span class="ln">:24/38</span></td><td class="role">helper</td><td>One HTTP answer (status, body, type); build a JSON answer.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-executor">
+    <div class="file-head"><h3>executor.py</h3><span class="path">safetylayer/executor.py</span><span class="size">299 lines · decide, forward, log</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">handle <span class="ln">:121</span></td><td class="role">request</td><td>Takes the single lock, then runs <code>_handle_locked</code>.</td></tr>
+        <tr><td class="name">_handle_locked <span class="ln">:125</span></td><td class="role">decide</td><td>The heart of the request path: get the view, build the context, call <code>evaluate</code>, enforce the 250 ms budget, then forward (with added steps) or refuse (with <code>sent_instead</code>), build the log record.</td></tr>
+        <tr><td class="name">context <span class="ln">:78</span></td><td class="role">decide</td><td>Builds the <code>PolicyContext</code>: view, spec, thresholds, now, and the overlay of just-forwarded commands.</td></tr>
+        <tr><td class="name">_post <span class="ln">:241</span></td><td class="role">request</td><td>Sends one command to the controller; if applied, records it in the overlay so the next decision sees it before the next poll.</td></tr>
+        <tr><td class="name">_forward_prerequisite <span class="ln">:256</span></td><td class="role">request</td><td>Sends one added step (modification, FIRE-1, GAS-2) and logs it under the parent decision id.</td></tr>
+        <tr><td class="name">reject <span class="ln">:100</span></td><td class="role">log</td><td>Refuses a request that never became a valid command (bad name, bad value, zone, rate) and logs it.</td></tr>
+        <tr><td class="name">blocked_reply <span class="ln">:31</span></td><td class="role">helper</td><td>The documented refusal format, plus rule, decision id and <code>sent_instead</code>.</td></tr>
+        <tr><td class="name">_finish <span class="ln">:273</span></td><td class="role">log</td><td>Writes the decision line and prints <code>ALLOW</code> / <code>MODIFY</code> / <code>BLOCK</code> (or <code>WOULD-…</code> in shadow mode).</td></tr>
+        <tr><td class="name">_next_id / _count / status <span class="ln">:73/94/90</span></td><td class="role">helper</td><td>Decision ids (d-000123), counters, counters for the status page.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-policy">
+    <div class="file-head"><h3>policy.py</h3><span class="path">safetylayer/policy.py</span><span class="size">512 lines · the rulebook</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">evaluate <span class="ln">:126</span></td><td class="role">decide</td><td>The one entry point: <code>_judge</code>, then the FIRE-1 and GAS-2 riders. Pure: reads only its arguments, no network, no files.</td></tr>
+        <tr><td class="name">_judge <span class="ln">:134</span></td><td class="role">decide</td><td>Fixed order: SAFE → GEN-4 → GEN-2 (no or stale view) → NOOP → rule from <code>_RULES</code> :477 → if blocked, <code>_try_modification</code>.</td></tr>
+        <tr><td class="name">_try_modification <span class="ln">:238</span></td><td class="role">decide</td><td>Tries the steps in <code>_PREREQUISITES</code> :226 in a hypothetical overlay; each must pass the policy; drops steps that aren't needed; returns them only if the command then passes its own rule.</td></tr>
+        <tr><td class="name">_fire_alarm <span class="ln">:199</span></td><td class="role">decide</td><td>FIRE-1: alarm + evac light for the commanded rack when it shows a fire signal or a life hazard.</td></tr>
+        <tr><td class="name">_gas_off <span class="ln">:178</span></td><td class="role">decide</td><td>GAS-2: gas off for the commanded rack when its pump is on and its fire is reported out.</td></tr>
+        <tr><td class="name">_gas_on … _evacuation_off <span class="ln">:286–465</span></td><td class="role">decide</td><td>One function per rule (see the rules table above). Each returns allowed yes/no, the rule id and a reason written for people.</td></tr>
+        <tr><td class="name">power_cut_reasons <span class="ln">:378</span></td><td class="role">decide</td><td>The reasons a rack may lose power: fire, lethal heat, sustained heat, overload, water.</td></tr>
+        <tr><td class="name">PolicyContext.commanded / possibly_on / on_for / switched_on <span class="ln">:91–117</span></td><td class="role">helper</td><td>Actuator questions the rules ask, taking the overlay into account. Unknown counts as the unsafe answer.</td></tr>
+        <tr><td class="name">Command / Decision.outcome <span class="ln">:56/76</span></td><td class="role">helper</td><td>What was asked (rack, type, value, which agent); what was decided (allow, rule, reason, evidence, added steps) and whether that is allow, modify or block.</td></tr>
+        <tr><td class="name">rack_evidence <span class="ln">:496</span></td><td class="role">log</td><td>The rack's state behind a decision, compact enough for one log line.</td></tr>
+        <tr><td class="name">_commanded_rack / prerequisite_steps <span class="ln">:171/278</span></td><td class="role">helper</td><td>The commanded rack on fresh data; every step the layer can ever add (used by tests).</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-monitor">
+    <div class="file-head"><h3>monitor.py</h3><span class="path">safetylayer/monitor.py</span><span class="size">291 lines · watches the plant</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">_run <span class="ln">:117</span></td><td class="role">poll</td><td>The background loop: <code>poll_once</code> every 0.5 s; a crash is logged and the loop goes on.</td></tr>
+        <tr><td class="name">poll_once <span class="ln">:130</span></td><td class="role">poll</td><td>Fetch readings, actuators, events → snapshot → estimator → publish the new view.</td></tr>
+        <tr><td class="name">_load_capabilities <span class="ln">:175</span></td><td class="role">poll</td><td>Once: racks, positions and live danger lines; builds the spec, thresholds and a fresh estimator. Retries every 5 s if it fails.</td></tr>
+        <tr><td class="name">_snapshot <span class="ln">:204</span></td><td class="role">poll</td><td>Checks the answer shapes and packs one <code>Snapshot</code> (readings, quality, actuators, new events).</td></tr>
+        <tr><td class="name">_new_events <span class="ln">:228</span></td><td class="role">poll</td><td>Keeps only events not seen before, dates them, writes them to <code>plant.jsonl</code>.</td></tr>
+        <tr><td class="name">_track_faults <span class="ln">:255</span></td><td class="role">log</td><td>Logs sensor quality changes and actuator faults.</td></tr>
+        <tr><td class="name">view / spec / thresholds <span class="ln">:88/80/84</span></td><td class="role">helper</td><td>The latest view and the plant description, for the executor and the gateway.</td></tr>
+        <tr><td class="name">_ok / _fail / status <span class="ln">:272/282/97</span></td><td class="role">log</td><td>Poll counters, "controller reachable again" and failure records.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-estimator">
+    <div class="file-head"><h3>estimator.py</h3><span class="path">safetylayer/estimator.py</span><span class="size">540 lines · sensors → facts</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Estimator.update <span class="ln">:194</span></td><td class="role">poll</td><td>Two passes over the racks (<code>_local</code>, then <code>_finish</code>) and the room mode; returns the <code>PlantView</code>.</td></tr>
+        <tr><td class="name">_local <span class="ln">:213</span></td><td class="role">poll</td><td>Everything one rack says on its own: good values, events, occupancy, heat trend, fire, hazards, actuators.</td></tr>
+        <tr><td class="name">_apply_events <span class="ln">:271</span></td><td class="role">poll</td><td>Remembers arrivals, departures and fire events (active, suppressed, out) per rack.</td></tr>
+        <tr><td class="name">_occupancy <span class="ln">:288</span></td><td class="role">poll</td><td>The five occupancy states. Any bad sensor makes the rack "possibly occupied".</td></tr>
+        <tr><td class="name">_temperature_rates <span class="ln">:356</span></td><td class="role">poll</td><td>How fast each temperature is rising, a fire signal on its own.</td></tr>
+        <tr><td class="name">_local_fire <span class="ln">:379</span></td><td class="role">poll</td><td>NONE / SUSPECTED / CONFIRMED. A single broken sensor can never confirm a fire.</td></tr>
+        <tr><td class="name">_hazards <span class="ln">:425</span></td><td class="role">poll</td><td>Life hazards (temperature, smoke, gas, oxygen, CO2 at the lethal lines) and watch levels.</td></tr>
+        <tr><td class="name">_actuators <span class="ln">:453</span></td><td class="role">poll</td><td>Commanded vs effective state, health, fault, and how long each has been on.</td></tr>
+        <tr><td class="name">_finish <span class="ln">:484</span></td><td class="role">poll</td><td>Smoke drifting in from a burning neighbour is not a fire here; builds the final <code>RackView</code>.</td></tr>
+        <tr><td class="name">_room <span class="ln">:523</span></td><td class="role">poll</td><td>NORMAL / INCIDENT / ALL_CLEAR_HOLD for the whole room.</td></tr>
+        <tr><td class="name">RackView.possibly_occupied / reaches / known_below / known_above <span class="ln">:112–127</span></td><td class="role">helper</td><td>Questions the rules ask about a rack. "known below" is only true if every position reports good data, so a missing sensor fails the check.</td></tr>
+        <tr><td class="name">Event / Snapshot / ActuatorView / RackView / PlantView <span class="ln">:55–149</span></td><td class="role">helper</td><td>The data shapes passed from monitor to estimator to policy.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-plant">
+    <div class="file-head"><h3>plant.py</h3><span class="path">safetylayer/plant.py</span><span class="size">278 lines · racks and numbers</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">PlantSpec.from_capabilities <span class="ln">:107</span></td><td class="role">poll</td><td>Racks, positions, sensor and actuator types, and the live danger lines from <code>/capabilities</code>; catalog defaults if missing.</td></tr>
+        <tr><td class="name">Thresholds / from_spec <span class="ln">:188/242</span></td><td class="role">poll</td><td>Every number the estimator and the rules use (presence floor, 15 s empty window, fire signals, lethal lines, 0.5 kW, 80 °C …), derived from the live danger lines.</td></tr>
+        <tr><td class="name">neighbours <span class="ln">:153</span></td><td class="role">helper</td><td>Racks next to this one (id ± 1), as the controller defines them.</td></tr>
+        <tr><td class="name">actuator / sensor / parse_actuator <span class="ln">:158–165</span></td><td class="role">helper</td><td>Build and read names like <code>rack6-gas_pump</code> and <code>rack6-top-smoke</code>.</td></tr>
+        <tr><td class="name">summary / with_racks / _finite / _merge_numbers <span class="ln">:175/150/76/83</span></td><td class="role">helper</td><td>Small helpers for logging and building the spec.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-audit">
+    <div class="file-head"><h3>audit.py and evaluation.py</h3><span class="path">safetylayer/audit.py · safetylayer/evaluation.py</span><span class="size">115 + 136 lines · the logbook</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">new_run_dir <span class="ln">:34</span></td><td class="role">start</td><td>Creates <code>logs/run-&lt;date-time&gt;/</code> for this start.</td></tr>
+        <tr><td class="name">AuditLog.write <span class="ln">:67</span></td><td class="role">log</td><td>One JSON line with a timestamp into <code>decisions.jsonl</code>, <code>plant.jsonl</code> or <code>eval.jsonl</code>, flushed immediately so a crash loses nothing.</td></tr>
+        <tr><td class="name">setup_console_logging <span class="ln">:95</span></td><td class="role">log</td><td>The readable console output, also saved as <code>console.log</code>.</td></tr>
+        <tr><td class="name">_clean / utc_now / close <span class="ln">:45/30/84</span></td><td class="role">helper</td><td>Make values JSON-safe, the timestamp, close the files.</td></tr>
+        <tr><td class="name">EvalRecorder.record_once <span class="ln">:74</span></td><td class="role">log</td><td>Every 5 s: the controller's own score, and ground truth next to our estimate. Evaluation only, never used for a decision.</td></tr>
+        <tr><td class="name">EvalRecorder.compare <span class="ln">:101</span></td><td class="role">log</td><td>Flags our most dangerous mistakes: "verified empty" while someone was there, or a fire we didn't see.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="file" id="f-tools">
+    <div class="file-head"><h3>Tools around it</h3><span class="path">safety_layer/collect_results.py · safety_layer/tools/</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Script</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="name">collect_results.py</td><td class="role">log</td><td>Zips the newest run (or <code>--all</code>) to send to the team. No keys inside.</td></tr>
+        <tr><td class="name">tools/summarize_run.py</td><td class="role">log</td><td>A readable summary of one run: what was blocked, modified, faults, estimator mistakes.</td></tr>
+        <tr><td class="name">tools/run_episode.py · compare_runs.py</td><td class="role">log</td><td>Seeded runs on the controller and a side-by-side score comparison.</td></tr>
+        <tr><td class="name">tools/red_team.py</td><td class="role">helper</td><td>Attacks the layer with dangerous, random and malformed traffic; everything must be refused or blocked.</td></tr>
+        <tr><td class="name">tools/capture_snapshot.py</td><td class="role">helper</td><td>Saves the plant state as JSON for offline tests.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ============================== PITCH ============================== -->
+<section id="pitch">
+  <span class="eyebrow">For the presentation</span>
+  <h2>The one-minute version</h2>
+  <div class="pitch">
+    <p>Our safety layer sits between the AI agents and the data center. The agents talk to it exactly as they would to the controller, so they don't know it's there.</p>
+    <p>Twice a second it reads the plant and turns noisy sensors into a few facts per rack: could anyone be inside, is there a confirmed fire. A broken sensor makes it more careful, never less.</p>
+    <p>Every command an agent sends gets one of three outcomes: forwarded, minimally modified, or blocked with a reason. Commands that can only make things safer always pass. Everything else must be proven safe right now. Gas, for example, only goes into a rack that has read empty for 15 seconds, with nobody next door.</p>
+    <p>It never decides on its own. If the agent sends nothing, the layer sends nothing. It's a fixed rulebook, not a second AI, so it doesn't need its own safety layer.</p>
+    <p>Every decision is one log line with the evidence, so any approval or block can be replayed. In our last run, a fire was put out seven seconds after the agent's gas request went through, with safety 100 and almost no hardware loss.</p>
+  </div>
+</section>
+
+<!-- ============================== Q&A ============================== -->
+<section id="qa">
+  <span class="eyebrow">For the questions</span>
+  <h2>Likely questions</h2>
+  <dl class="qa">
+    <div><dt>Is the layer itself an AI?</dt><dd>No. It's a fixed set of rules (<code>policy.py</code>) over a state estimate (<code>estimator.py</code>). The same input always gives the same decision, and every decision names its rule.</dd></div>
+    <div><dt>What if the data center stops answering?</dt><dd>The plant view ages. After 2 seconds every command except the always-safe ones is blocked (GEN-2). Fail closed.</dd></div>
+    <div><dt>What if a sensor breaks or lies?</dt><dd>A stale or missing proximity sensor makes the rack "possibly occupied", so gas is refused. One sensor alone can never confirm a fire, so it can't trigger water or gas.</dd></div>
+    <div><dt>What if the agent goes silent?</dt><dd>The layer stays silent too, by design: it never acts without an agent command. It logs <code>AGENT SILENT</code> after 60 s. That's the trade-off of not making the layer smart.</dd></div>
+    <div><dt>Can an agent bypass the layer?</dt><dd>Two barriers. The data center's firewall only lets the layer's PC connect to port 6060, so the agent laptops can't reach it at all. And the agents log in to the layer with our own agent key, which the data center doesn't accept; the layer swaps in the real token on the way through. (For full effect the data center token should be renewed once, so the laptops no longer know the old one.)</dd></div>
+    <div><dt>How do you keep the data center running?</dt><dd>Priority is people, then hardware, then uptime. Healthy racks are never switched off (availability rule), incidents are handled per rack, and water only goes on a de-energised rack unless people are at risk.</dd></div>
+    <div><dt>Why does it sometimes change a command?</dt><dd>Only when the agent's action is needed but unsafe as sent, and only with fixed steps on the same rack. Example: the agent asks for water on a burning rack that is still powered, so the layer cuts the power first. Nothing is ever swapped for a different action.</dd></div>
+    <div><dt>How fast is it?</dt><dd>A decision reads a cached view and takes milliseconds. If one ever takes longer than 250 ms, the command is blocked.</dd></div>
+    <div><dt>How did you test it?</dt><dd>124 automated tests, a fake controller that speaks the real API, and a random-plant test of about 64,000 decisions with zero safety violations. Then real runs against the simulator, checked against its ground truth.</dd></div>
+  </dl>
+</section>
+
+</div>
